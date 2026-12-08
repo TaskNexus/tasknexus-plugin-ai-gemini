@@ -31,8 +31,39 @@ _METADATA: dict[str, Any] = {
     "default_executable": DEFAULT_EXECUTABLE,
     "supports_native_session": True,
     "supports_model_override": True,
+    "supports_dynamic_mcp": True,
     "suggested_models": ["auto", "pro", "flash", "flash-lite"],
-    "secret_env_keys": ["GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_CLOUD_PROJECT"],
+    "credential_fields": [
+        {
+            "key": "GEMINI_API_KEY",
+            "label": "Gemini API Key",
+            "type": "secret",
+            "placeholder": "AIza...",
+            "description": "留空则使用 Runner HOME 中的 CLI 登录态。",
+        },
+        {
+            "key": "GOOGLE_API_KEY",
+            "label": "Google API Key",
+            "type": "secret",
+            "placeholder": "AIza...",
+            "description": "Vertex AI 或 Google API 密钥（可选）。",
+        },
+        {
+            "key": "GOOGLE_GEMINI_BASE_URL",
+            "label": "API Base URL",
+            "type": "url",
+            "placeholder": "https://generativelanguage.googleapis.com",
+            "description": "自定义中转或代理网关地址；留空使用官方默认地址。",
+        },
+        {
+            "key": "GOOGLE_CLOUD_PROJECT",
+            "label": "Google Cloud Project",
+            "type": "text",
+            "placeholder": "my-gcp-project-id",
+            "description": "使用 Vertex AI 或企业配额时填写 GCP 项目 ID。",
+        },
+    ],
+    "secret_env_keys": ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
     "option_fields": [
         {
             "key": "approval_mode",
@@ -118,8 +149,35 @@ class GeminiProvider:
             argv += ["--resume", session_id]
         if approval_mode != APPROVAL_MODE_DEFAULT:
             argv += ["--approval-mode", approval_mode]
+        temp_files: list[dict[str, str]] = []
+        extra_env: dict[str, str] = {}
+        mcp_servers = request.get("mcp_servers") or []
+        if mcp_servers:
+            runtime_dir = str(request.get("runtime_dir") or "").strip().rstrip("/")
+            if not runtime_dir:
+                raise ValueError("挂载动态 MCP 时缺少 runtime_dir。")
+            mcp_payload: dict[str, Any] = {}
+            for server in mcp_servers:
+                entry: dict[str, Any] = {"httpUrl": str(server["url"])}
+                headers = server.get("headers") or {}
+                if headers:
+                    entry["headers"] = {str(k): str(v) for k, v in headers.items()}
+                mcp_payload[str(server["name"])] = entry
+            temp_files.append(
+                {
+                    "rel_path": "gemini_settings.json",
+                    "content": json.dumps({"mcpServers": mcp_payload}, ensure_ascii=False),
+                    "mode": "0600",
+                }
+            )
+            extra_env["GEMINI_CLI_SYSTEM_SETTINGS_PATH"] = f"{runtime_dir}/gemini_settings.json"
         argv += extra_args
-        return {"argv": argv, "stdin": prompt}
+        result: dict[str, Any] = {"argv": argv, "stdin": prompt}
+        if extra_env:
+            result["env"] = extra_env
+        if temp_files:
+            result["temp_files"] = temp_files
+        return result
 
     # ------------------------------------------------------------------ parse
 

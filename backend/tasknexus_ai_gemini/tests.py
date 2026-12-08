@@ -59,7 +59,17 @@ class MetadataTests(unittest.TestCase):
         self.assertEqual(metadata["default_executable"], "gemini")
         self.assertTrue(metadata["supports_native_session"])
         self.assertTrue(metadata["supports_model_override"])
-        self.assertEqual(metadata["secret_env_keys"], ["GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_CLOUD_PROJECT"])
+        self.assertEqual(metadata["secret_env_keys"], ["GEMINI_API_KEY", "GOOGLE_API_KEY"])
+        credential_types = {field["key"]: field["type"] for field in metadata["credential_fields"]}
+        self.assertEqual(
+            credential_types,
+            {
+                "GEMINI_API_KEY": "secret",
+                "GOOGLE_API_KEY": "secret",
+                "GOOGLE_GEMINI_BASE_URL": "url",
+                "GOOGLE_CLOUD_PROJECT": "text",
+            },
+        )
         field = metadata["option_fields"][0]
         self.assertEqual(field["key"], "approval_mode")
         self.assertEqual(field["type"], "select")
@@ -246,6 +256,31 @@ class FinalizeTests(unittest.TestCase):
         provider = GeminiProvider()
         events = provider.finalize(53, "", provider.create_parse_state())
         self.assertIn("53", events[0]["message"])
+
+
+    def test_dynamic_mcp_uses_system_settings_temp_file(self):
+        provider = GeminiProvider()
+        self.assertTrue(provider.get_metadata()["supports_dynamic_mcp"])
+        command = provider.build_command(
+            {
+                "prompt": "hi",
+                "runtime_dir": "/data/workspaces/1/.tn_runtime/9",
+                "mcp_servers": [
+                    {
+                        "name": "gat",
+                        "transport": "http",
+                        "url": "http://backend:8000/api/plugins/autotest/devices/3/mcp/",
+                        "headers": {"Authorization": "Bearer secret-lease"},
+                    }
+                ],
+            }
+        )
+        self.assertEqual(
+            command["env"]["GEMINI_CLI_SYSTEM_SETTINGS_PATH"],
+            "/data/workspaces/1/.tn_runtime/9/gemini_settings.json",
+        )
+        payload = json.loads(command["temp_files"][0]["content"])
+        self.assertEqual(payload["mcpServers"]["gat"]["httpUrl"], "http://backend:8000/api/plugins/autotest/devices/3/mcp/")
 
 
 if __name__ == "__main__":
