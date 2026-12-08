@@ -1,0 +1,6 @@
+{"type":"init","timestamp":"2026-01-01T00:02:00.000Z","session_id":"5e1a9b3c-7d2f-4c8e-a6b0-4f3d1c9e7a2b","model":"gemini-2.5-pro"}
+{"type":"message","timestamp":"2026-01-01T00:02:00.100Z","role":"user","content":"Fix the build"}
+{"type":"tool_use","timestamp":"2026-01-01T00:02:01.000Z","tool_name":"run_shell_command","tool_id":"run_shell_command-1","parameters":{"command":"npm run build"}}
+{"type":"tool_result","timestamp":"2026-01-01T00:02:01.100Z","tool_id":"run_shell_command-1","status":"error","error":{"type":"execution_denied","message":"Tool execution denied by policy."}}
+{"type":"error","timestamp":"2026-01-01T00:02:02.000Z","severity":"warning","message":"Loop detected, stopping execution"}
+{"type":"result","timestamp":"2026-01-01T00:02:02.100Z","status":"error","error":{"type":"Error","message":"[API Error: Quota exceeded for quota metric 'Gemini API requests']"},"stats":{"total_tokens":0,"input_tokens":0,"output_tokens":0,"cached":0,"input":0,"duration_ms":0,"tool_calls":1,"models":{}}}

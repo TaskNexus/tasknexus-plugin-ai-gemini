@@ -1,0 +1,5 @@
+{"type":"init","timestamp":"2026-01-01T00:01:00.000Z","session_id":"8a3f2c1e-5b6d-4e7f-9a0b-1c2d3e4f5a6b","model":"gemini-2.5-flash"}
+{"type":"message","timestamp":"2026-01-01T00:01:00.100Z","role":"user","content":"What did I ask you last time?"}
+{"type":"message","timestamp":"2026-01-01T00:01:01.000Z","role":"assistant","content":"You asked me to reply","delta":true}
+{"type":"message","timestamp":"2026-01-01T00:01:01.050Z","role":"assistant","content":" with exactly OK.","delta":true}
+{"type":"result","timestamp":"2026-01-01T00:01:01.300Z","status":"success","stats":{"total_tokens":260,"input_tokens":240,"output_tokens":20,"cached":100,"input":140,"duration_ms":1300,"tool_calls":0,"models":{"gemini-2.5-flash":{"total_tokens":260,"input_tokens":240,"output_tokens":20,"cached":100,"input":140}}}}
