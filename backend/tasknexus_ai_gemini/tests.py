@@ -283,5 +283,57 @@ class FinalizeTests(unittest.TestCase):
         self.assertEqual(payload["mcpServers"]["gat"]["httpUrl"], "http://backend:8000/api/plugins/autotest/devices/3/mcp/")
 
 
+class ListModelsTests(unittest.TestCase):
+    def test_build_list_models_command_and_parse_output(self):
+        provider = GeminiProvider()
+        self.assertEqual(provider.build_list_models_command(""), ["gemini", "--list-models"])
+        stdout = "\n".join([
+            "\x1b[36mAvailable models:\x1b[0m",
+            "gemini-2.5-pro (Default)",
+            "  Best for complex reasoning",
+            "gemini-2.5-flash (Fast)",
+            "gemini-2.5-pro (Duplicate)",
+        ])
+        self.assertEqual(provider.parse_models_output(stdout), ["gemini-2.5-pro", "gemini-2.5-flash"])
+
+    def test_list_models_via_api_filters_generate_content(self):
+        from unittest.mock import patch
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return json.dumps({
+                    "models": [
+                        {"name": "models/gemini-2.5-pro", "supportedGenerationMethods": ["generateContent"]},
+                        {"name": "models/text-embedding-004", "supportedGenerationMethods": ["embedContent"]},
+                        {"name": "models/gemini-2.5-flash", "supportedGenerationMethods": ["generateContent"]},
+                    ]
+                }).encode("utf-8")
+
+        captured = {}
+
+        def fake_urlopen(request, timeout=None):
+            captured["url"] = request.full_url
+            return FakeResponse()
+
+        with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+            models = GeminiProvider().list_models({
+                "env": {
+                    "GEMINI_API_KEY": "AIza-test",
+                    "GOOGLE_GEMINI_BASE_URL": "https://gemini-proxy.example.com",
+                },
+            })
+        self.assertEqual(models, ["gemini-2.5-pro", "gemini-2.5-flash"])
+        self.assertEqual(captured["url"], "https://gemini-proxy.example.com/v1beta/models?key=AIza-test")
+
+    def test_list_models_returns_empty_without_api_key_so_cli_runs(self):
+        self.assertEqual(GeminiProvider().list_models({"env": {}}), [])
+
+
 if __name__ == "__main__":
     unittest.main()

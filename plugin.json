@@ -1,11 +1,17 @@
 {
   "id": "ai_gemini",
   "name": "AI Agent：Gemini CLI",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "为 AI 底座插件提供 Google Gemini CLI 适配：命令构造、stream-json 解析与原生续聊（服务 ai.provider.gemini）。",
   "author": "TaskNexus",
   "homepage": "https://github.com/TaskNexus/tasknexus-plugin-ai-gemini",
   "icon": "icon-[ri--gemini-line]",
+  "category": "ai",
+  "tags": [
+    "ai",
+    "agent",
+    "gemini"
+  ],
   "min_platform_version": "1.0.0",
   "sdk_version": "^2.7.0",
   "backend": {

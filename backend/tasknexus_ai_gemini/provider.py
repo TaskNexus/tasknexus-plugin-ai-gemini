@@ -13,6 +13,10 @@ from __future__ import annotations
 
 import copy
 import json
+import re
+import urllib.error
+import urllib.parse
+import urllib.request
 from typing import Any
 
 PROVIDER_KEY = "gemini"
@@ -127,6 +131,63 @@ class GeminiProvider:
 
     def build_version_command(self, executable: str) -> list[str]:
         return [str(executable or DEFAULT_EXECUTABLE), "--version"]
+
+    def build_list_models_command(self, executable: str) -> list[str]:
+        return [str(executable or DEFAULT_EXECUTABLE), "--list-models"]
+
+    def parse_models_output(self, stdout: str, stderr: str = "") -> list[str]:
+        cleaned = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", stdout or "")
+        models: list[str] = []
+        for raw_line in cleaned.splitlines():
+            if not raw_line or raw_line[0].isspace():
+                continue
+            line = raw_line.strip()
+            if line.endswith(":"):
+                continue
+            match = re.match(r"^([A-Za-z0-9][A-Za-z0-9._:/-]{0,127})\s+\(", line)
+            if match:
+                models.append(match.group(1))
+        return list(dict.fromkeys(models))
+
+    def list_models(self, request: dict) -> list[str]:
+        env = request.get("env") if isinstance(request.get("env"), dict) else {}
+        api_key = str(env.get("GEMINI_API_KEY") or env.get("GOOGLE_API_KEY") or "").strip()
+        if not api_key:
+            return []
+        base_url = str(
+            env.get("GOOGLE_GEMINI_BASE_URL") or "https://generativelanguage.googleapis.com"
+        ).strip().rstrip("/")
+        query = urllib.parse.urlencode({"key": api_key})
+        url = (
+            f"{base_url}/models?{query}"
+            if base_url.endswith(("/v1", "/v1beta"))
+            else f"{base_url}/v1beta/models?{query}"
+        )
+        timeout = float(request.get("timeout_seconds") or 15)
+        http_request = urllib.request.Request(url, headers={"Accept": "application/json"}, method="GET")
+        try:
+            with urllib.request.urlopen(http_request, timeout=timeout) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            raise RuntimeError(f"拉取 Gemini 模型列表失败（HTTP {exc.code}）。") from exc
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+            raise RuntimeError(f"拉取 Gemini 模型列表失败：{exc}") from exc
+        items = payload.get("models") if isinstance(payload, dict) else payload
+        if not isinstance(items, list):
+            return []
+        models: list[str] = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            methods = item.get("supportedGenerationMethods")
+            if isinstance(methods, list) and "generateContent" not in methods:
+                continue
+            name = str(item.get("name") or item.get("id") or "").strip()
+            if name.startswith("models/"):
+                name = name[len("models/"):]
+            if name:
+                models.append(name)
+        return list(dict.fromkeys(models))
 
     def build_command(self, request: dict) -> dict:
         prompt = str(request.get("prompt") or "")
