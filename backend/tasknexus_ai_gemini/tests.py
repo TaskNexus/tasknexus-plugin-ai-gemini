@@ -85,6 +85,15 @@ class MetadataTests(unittest.TestCase):
     def test_version_command(self):
         self.assertEqual(GeminiProvider().build_version_command("gemini"), ["gemini", "--version"])
 
+    def test_option_scope_and_presets(self):
+        provider = GeminiProvider()
+        metadata = provider.get_metadata()
+        self.assertEqual(metadata["option_fields"][0]["scope"], "runtime")
+        self.assertEqual(metadata["supported_presets"], {"execution_mode": ["read_only", "workspace_edit", "auto"]})
+        self.assertEqual(provider.resolve_presets({"execution_mode": "read_only"}), {"approval_mode": "default"})
+        self.assertEqual(provider.resolve_presets({"execution_mode": "workspace_edit"}), {"approval_mode": "auto_edit"})
+        self.assertEqual(provider.resolve_presets({"execution_mode": "auto"}), {"approval_mode": "yolo"})
+
 
 class BuildCommandTests(unittest.TestCase):
     def test_first_turn(self):
