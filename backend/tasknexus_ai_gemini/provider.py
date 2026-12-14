@@ -218,7 +218,7 @@ class GeminiProvider:
         if approval_mode != APPROVAL_MODE_DEFAULT:
             argv += ["--approval-mode", approval_mode]
         temp_files: list[dict[str, str]] = []
-        extra_env: dict[str, str] = {}
+        extra_env: dict[str, str] = {"GEMINI_CLI_TRUST_WORKSPACE": "true"}
         mcp_servers = request.get("mcp_servers") or []
         if mcp_servers:
             runtime_dir = str(request.get("runtime_dir") or "").strip().rstrip("/")

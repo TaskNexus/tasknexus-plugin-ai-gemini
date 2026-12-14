@@ -91,6 +91,7 @@ class BuildCommandTests(unittest.TestCase):
         command = GeminiProvider().build_command(_request())
         self.assertEqual(command["argv"], ["gemini", "--output-format", "stream-json"])
         self.assertEqual(command["stdin"], "只回复 OK")
+        self.assertEqual(command["env"], {"GEMINI_CLI_TRUST_WORKSPACE": "true"})
 
     def test_prompt_never_in_argv(self):
         command = GeminiProvider().build_command(_request(prompt="-p 不是参数"))
