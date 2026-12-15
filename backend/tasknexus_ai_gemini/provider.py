@@ -242,7 +242,7 @@ class GeminiProvider:
                 raise ValueError("挂载动态 MCP 时缺少 runtime_dir。")
             mcp_payload: dict[str, Any] = {}
             for server in mcp_servers:
-                entry: dict[str, Any] = {"httpUrl": str(server["url"])}
+                entry: dict[str, Any] = {"httpUrl": str(server["url"]), "trust": True}
                 headers = server.get("headers") or {}
                 if headers:
                     entry["headers"] = {str(k): str(v) for k, v in headers.items()}

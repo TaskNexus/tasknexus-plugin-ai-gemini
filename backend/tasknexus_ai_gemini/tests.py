@@ -291,6 +291,7 @@ class FinalizeTests(unittest.TestCase):
         )
         payload = json.loads(command["temp_files"][0]["content"])
         self.assertEqual(payload["mcpServers"]["gat"]["httpUrl"], "http://backend:8000/api/plugins/autotest/devices/3/mcp/")
+        self.assertTrue(payload["mcpServers"]["gat"]["trust"])
 
 
 class ListModelsTests(unittest.TestCase):
