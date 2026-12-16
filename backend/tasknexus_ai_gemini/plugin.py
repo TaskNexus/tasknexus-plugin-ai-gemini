@@ -41,6 +41,16 @@ class GeminiGlobalConfigHandler(PluginGlobalConfigHandler):
             raise ValueError(f"CLI 版本号格式无效：{cli_version}")
         return {"cli_version": cli_version}
 
+    def after_save(self, config: dict[str, Any]) -> None:
+        from plugin_system.sdk.services import get_service
+
+        modules = get_service("client_agent.modules")
+        if modules is None:
+            return
+        for agent in modules.list_agents(feature="ai"):
+            if agent.get("status") == "ONLINE":
+                modules.trigger_sync(agent["id"])
+
 
 class GeminiModuleProvider:
     def get_module_specs(self, agent: dict[str, Any]) -> list[dict[str, Any]]:
@@ -75,11 +85,25 @@ class GeminiModuleProvider:
             }
         ]
 
+    def set_module_version(self, module_id: str, version: str) -> str:
+        if module_id != MODULE_ID:
+            raise ValueError(f"不支持更新模块：{module_id}")
+        from plugin_system.models import PluginGlobalConfig
+
+        handler = GeminiGlobalConfigHandler()
+        normalized = handler.normalize_config({"cli_version": version})
+        record, _ = PluginGlobalConfig.objects.update_or_create(
+            plugin_id=PLUGIN_ID,
+            defaults={"config": normalized},
+        )
+        handler.after_save(record.config)
+        return record.config["cli_version"]
+
 
 class AiGeminiPlugin(TaskNexusPlugin):
     plugin_id = PLUGIN_ID
     name = "AI Agent：Gemini CLI"
-    version = "2.0.0"
+    version = "2.1.0"
     description = "为 AI 底座插件提供 Google Gemini CLI 适配：命令构造、stream-json 解析与原生续聊。"
 
     def get_global_config_handler(self) -> PluginGlobalConfigHandler:
